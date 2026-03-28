@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FakePay</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:     #07090f;
+  --panel:  #0e1320;
+  --card:   #111827;
+  --border: #1e2d45;
+  --accent: #00d4ff;
+  --green:  #10b981;
+  --gold:   #f59e0b;
+  --purple: #7c3aed;
+  --red:    #ef4444;
+  --text:   #e2e8f0;
+  --muted:  #4b5563;
+}
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.bg-glow {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 15%, rgba(0,212,255,0.05) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 80%, rgba(124,58,237,0.06) 0%, transparent 70%);
+}
+.bg-grid {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* NAV */
+nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(7,9,15,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px;
+}
+.logo {
+  font-size: 20px; font-weight: 800;
+  display: flex; align-items: center; gap: 9px;
+}
+.logo-mark {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: #000; font-weight: 900;
+}
+.logo em { color: var(--accent); font-style: normal; }
+.nav-pill {
+  font-family: 'Space Mono', monospace; font-size: 12px;
+  color: var(--green);
+  background: rgba(16,185,129,0.1);
+  border: 1px solid rgba(16,185,129,0.2);
+  padding: 5px 14px; border-radius: 20px;
+}
+
+/* MAIN */
+main {
+  position: relative; z-index: 1;
+  max-width: 1100px; margin: 0 auto;
+  padding: 36px 20px 60px;
+}
+
+/* BALANCE CARD */
+.balance-card {
+  background: linear-gradient(145deg, #0d1829, #111827);
+  border: 1px solid var(--border);
+  border-radius: 22px; padding: 44px;
+  margin-bottom: 24px; position: relative; overflow: hidden;
+}
+.balance-card::before {
+  content: ''; position: absolute; top: -50px; right: -50px;
+  width: 220px; height: 220px;
+  background: radial-gradient(circle, rgba(0,212,255,0.1) 0%, transparent 70%);
+  border-radius: 50%; pointer-events: none;
+}
+.bal-label {
+  font-size: 11px; font-weight: 600; letter-spacing: 2.5px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
+}
+.bal-amount {
+  font-family: 'Space Mono', monospace;
+  font-size: 68px; font-weight: 700; line-height: 1;
+  background: linear-gradient(120deg, #fff 0%, var(--accent) 55%, var(--purple) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 6px;
+}
+.bal-amount.pop { animation: pop 0.4s ease; }
+@keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.04)} 100%{transform:scale(1)} }
+
+.bal-sub {
+  font-family: 'Space Mono', monospace; font-size: 13px;
+  color: var(--muted); margin-bottom: 24px;
+}
+.bal-pills { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 26px; }
+.pill {
+  font-family: 'Space Mono', monospace; font-size: 11px;
+  padding: 4px 12px; border-radius: 8px;
+  border: 1px solid var(--border); color: var(--muted);
+}
+.bal-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* BUTTONS */
+.btn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 11px 22px; border-radius: 11px;
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px;
+  cursor: pointer; border: none; transition: all 0.18s;
+}
+.btn-primary { background: linear-gradient(135deg, var(--accent), #009abb); color: #000; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(0,212,255,0.35); }
+.btn-ghost { background: rgba(255,255,255,0.04); color: var(--text); border: 1px solid var(--border); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+
+/* TIMER */
+.timer-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 22px 26px; margin-bottom: 24px;
+}
+.timer-row {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+}
+.timer-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.timer-count {
+  font-family: 'Space Mono', monospace; font-size: 13px; color: var(--accent);
+  background: rgba(0,212,255,0.1); padding: 3px 10px; border-radius: 7px;
+}
+.bar-track { width: 100%; height: 7px; background: rgba(255,255,255,0.04); border-radius: 4px; overflow: hidden; }
+.bar-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--purple), var(--accent));
+  border-radius: 4px; box-shadow: 0 0 10px rgba(0,212,255,0.3);
+  transition: width 0.22s linear;
+}
+
+/* STATS */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 24px;
+}
+@media(max-width:760px){ .stats-grid { grid-template-columns: repeat(2,1fr); } }
+
+.stat {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.stat:hover { border-color: rgba(0,212,255,0.25); transform: translateY(-2px); }
+.stat-icon { font-size: 22px; margin-bottom: 12px; }
+.stat-lbl {
+  font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--muted); font-weight: 600; margin-bottom: 6px;
+}
+.stat-val { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; }
+
+/* BOTTOM GRID */
+.bottom-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
+@media(max-width:840px){ .bottom-grid { grid-template-columns: 1fr; } }
+
+.panel {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 18px; padding: 24px;
+}
+.panel-head { font-size: 14px; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+.panel-badge {
+  font-size: 9px; letter-spacing: 1.5px; padding: 2px 8px; border-radius: 8px;
+  background: rgba(0,212,255,0.12); color: var(--accent); font-weight: 700;
+}
+
+/* UPGRADES */
+.upgrades { display: flex; flex-direction: column; gap: 10px; }
+.upg {
+  display: flex; align-items: center; gap: 14px;
+  padding: 15px; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px;
+  cursor: pointer; transition: all 0.18s; position: relative;
+}
+.upg:hover:not(.upg-locked):not(.upg-owned) {
+  border-color: var(--accent); background: rgba(0,212,255,0.04); transform: translateX(4px);
+}
+.upg-locked  { opacity: 0.4; cursor: not-allowed; }
+.upg-owned   { border-color: rgba(16,185,129,0.35); cursor: default; }
+.upg-icon {
+  width: 44px; height: 44px; border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.upg-info { flex: 1; min-width: 0; }
+.upg-name  { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.upg-desc  { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+.upg-fx    { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--green); }
+.upg-cost  { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; color: var(--gold); flex-shrink: 0; }
+.upg-check {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700;
+  letter-spacing: 1px; color: var(--green);
+}
+
+/* TRANSACTIONS */
+.txs { display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto; }
+.txs::-webkit-scrollbar { width: 3px; }
+.txs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.tx {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 13px; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 10px;
+  animation: txIn 0.25s ease;
+}
+@keyframes txIn { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:translateX(0)} }
+.tx-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.d-green  { background: var(--green);  box-shadow: 0 0 6px rgba(16,185,129,0.7); }
+.d-blue   { background: var(--accent); box-shadow: 0 0 6px rgba(0,212,255,0.7); }
+.d-gold   { background: var(--gold);   box-shadow: 0 0 6px rgba(245,158,11,0.7); }
+.tx-info  { flex: 1; }
+.tx-name  { font-size: 11px; font-weight: 600; }
+.tx-time  { font-size: 10px; color: var(--muted); font-family: 'Space Mono', monospace; }
+.tx-amt   { font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700; }
+.tx-pos   { color: var(--green); }
+.tx-neg   { color: var(--red); }
+
+/* TOASTS */
+.toasts {
+  position: fixed; top: 72px; right: 20px; z-index: 200;
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.toast {
+  font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700;
+  padding: 12px 18px; border-radius: 11px; background: var(--card);
+  border: 1px solid var(--green); color: var(--green);
+  animation: tIn 0.25s ease, tOut 0.3s ease 2.4s forwards; min-width: 220px;
+}
+.toast.t-gold { border-color: var(--gold); color: var(--gold); }
+.toast.t-blue { border-color: var(--accent); color: var(--accent); }
+@keyframes tIn  { from{opacity:0;transform:translateX(16px)} to{opacity:1;transform:translateX(0)} }
+@keyframes tOut { to{opacity:0;transform:translateX(16px)} }
+
+/* COIN PARTICLES */
+.coins-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 100; overflow: hidden; }
+.coin { position: absolute; font-size: 18px; animation: coinUp 1.4s ease-out forwards; }
+@keyframes coinUp { to{opacity:0;transform:translateY(-90px) scale(0.3)} }
+
+/* MODAL */
+.modal-wrap {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.78); backdrop-filter: blur(10px);
+  z-index: 300; align-items: center; justify-content: center;
+}
+.modal-wrap.show { display: flex; }
+.modal {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 22px; padding: 44px 36px;
+  max-width: 400px; width: 90%; text-align: center;
+  animation: mIn 0.28s ease;
+}
+@keyframes mIn { from{opacity:0;transform:scale(0.92)} to{opacity:1;transform:scale(1)} }
+.modal-icon   { font-size: 52px; margin-bottom: 14px; }
+.modal-title  { font-size: 22px; font-weight: 800; margin-bottom: 10px; }
+.modal-earned { font-family:'Space Mono',monospace; font-size:36px; color:var(--accent); font-weight:700; margin-bottom:8px; }
+.modal-msg    { font-size:13px; color:var(--muted); line-height:1.7; margin-bottom:28px; }
+.modal-btn {
+  width:100%; padding:14px;
+  background: linear-gradient(135deg, var(--accent), #009abb);
+  color:#000; border:none; border-radius:12px;
+  font-family:'Syne',sans-serif; font-size:15px; font-weight:800;
+  cursor:pointer; transition:all 0.18s;
+}
+.modal-btn:hover { transform:translateY(-2px); box-shadow:0 6px 24px rgba(0,212,255,0.4); }
+
+footer {
+  position: relative; z-index: 1; text-align: center;
+  padding: 28px 20px; border-top: 1px solid var(--border);
+  font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted);
+}
+
+@media(max-width:560px){
+  .bal-amount { font-size: 42px; }
+  .balance-card { padding: 28px 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+<div class="bg-grid"></div>
+<div class="toasts" id="toasts"></div>
+<div class="coins-wrap" id="coinsWrap"></div>
+
+<!-- OFFLINE MODAL -->
+<div class="modal-wrap" id="offlineModal">
+  <div class="modal">
+    <div class="modal-icon">🎉</div>
+    <div class="modal-title">Welcome Back!</div>
+    <div class="modal-earned" id="offlineAmt">+$0.00</div>
+    <div class="modal-msg" id="offlineMsg">You earned money while you were away!</div>
+    <button class="modal-btn" onclick="closeModal()">Collect Earnings 💰</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-mark">₣</div>
+    Fake<em>Pay</em>
+  </div>
+  <div class="nav-pill">Balance: <span id="navBal">$0.00</span></div>
+</nav>
+
+<main>
+
+  <!-- BALANCE -->
+  <div class="balance-card">
+    <div class="bal-label">Your FakePay Balance</div>
+    <div class="bal-amount" id="balAmt">$0.00</div>
+    <div class="bal-sub"   id="balSub">Earning $5.00 / min · $0.08 / sec</div>
+    <div class="bal-pills">
+      <div class="pill" id="pRate">⚡ $5.00/min</div>
+      <div class="pill" id="pSession">🕐 0:00 session</div>
+      <div class="pill" id="pPayouts">✅ 0 payouts</div>
+    </div>
+    <div class="bal-actions">
+      <button class="btn btn-primary" id="bonusBtn" onclick="claimBonus()">⚡ Claim 2× Bonus</button>
+      <button class="btn btn-ghost"   onclick="resetAll()">🔄 Reset</button>
+    </div>
+  </div>
+
+  <!-- TIMER -->
+  <div class="timer-card">
+    <div class="timer-row">
+      <span class="timer-label">⏳ Next payout in</span>
+      <span class="timer-count" id="timerTxt">1:00</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat">
+      <div class="stat-icon">💵</div>
+      <div class="stat-lbl">Per Minute</div>
+      <div class="stat-val" id="sRate"    style="color:var(--accent)">$5.00</div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">📊</div>
+      <div class="stat-lbl">Total Earned</div>
+      <div class="stat-val" id="sTotal"   style="color:var(--green)">$0.00</div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">🔥</div>
+      <div class="stat-lbl">Multiplier</div>
+      <div class="stat-val" id="sMult"    style="color:var(--gold)">×1</div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">⏱️</div>
+      <div class="stat-lbl">Minutes Paid</div>
+      <div class="stat-val" id="sMinutes" style="color:var(--purple)">0</div>
+    </div>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="bottom-grid">
+
+    <div class="panel">
+      <div class="panel-head">🚀 Upgrades <span class="panel-badge">SHOP</span></div>
+      <div class="upgrades" id="upgradeList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">📋 Transactions <span class="panel-badge">LIVE</span></div>
+      <div class="txs" id="txList">
+        <div style="text-align:center;color:var(--muted);font-size:12px;padding:20px;">
+          Waiting for first payout…
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer>⚠️ All currency is fictional and has no real value. FakePay v3.0 — for entertainment only.</footer>
+
+<script>
+// ─────────────────────────────────────────────────────────
+//  CONSTANTS
+// ─────────────────────────────────────────────────────────
+const SAVE_KEY   = 'fakepay3';
+const BASE_RATE  = 5;          // $ per minute at ×1
+const TICK_MS    = 200;        // tick every 200ms
+
+const UPGRADES = [
+  { id:'u2',   name:'Double Earner',    desc:'2× your passive income',       fx:'2× multiplier',   icon:'💰', bg:'rgba(0,212,255,0.12)',  cost:25,     mult:2   },
+  { id:'u3',   name:'Triple Stack',     desc:'3× the standard rate',         fx:'3× multiplier',   icon:'📈', bg:'rgba(16,185,129,0.12)', cost:100,    mult:3   },
+  { id:'u5',   name:'Quantum Miner',    desc:'Advanced quantum earnings',    fx:'5× multiplier',   icon:'⚛️', bg:'rgba(124,58,237,0.12)', cost:500,    mult:5   },
+  { id:'u10',  name:'Neural Harvester', desc:'AI-powered optimization',      fx:'10× multiplier',  icon:'🧠', bg:'rgba(245,158,11,0.12)', cost:2000,   mult:10  },
+  { id:'u25',  name:'Cosmic Vault',     desc:'Universe-scale wealth engine', fx:'25× multiplier',  icon:'🌌', bg:'rgba(239,68,68,0.12)',  cost:10000,  mult:25  },
+  { id:'u100', name:'Omnipotent Engine',desc:'Become a financial deity',     fx:'100× multiplier', icon:'👑', bg:'rgba(255,215,0,0.12)',  cost:100000, mult:100 },
+];
+
+// ─────────────────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────────────────
+let S = {
+  balance:      0,
+  totalEarned:  0,
+  totalMinutes: 0,
+  multiplier:   1,
+  owned:        [],
+  lastSave:     Date.now(),
+  txs:          [],
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) S = Object.assign(S, JSON.parse(raw));
+  } catch (e) {}
+}
+
+function saveState() {
+  S.lastSave = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+}
+
+// ─────────────────────────────────────────────────────────
+//  HELPERS
+// ─────────────────────────────────────────────────────────
+function rate()   { return BASE_RATE * S.multiplier; }
+function perSec() { return rate() / 60; }
+
+function fmt(n) {
+  if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n / 1e3).toFixed(2) + 'K';
+  return '$' + n.toFixed(2);
+}
+
+function fmtDuration(secs) {
+  const m = Math.floor(secs / 60);
+  const h = Math.floor(m / 60);
+  return h > 0 ? `${h}h ${m % 60}m` : `${m}m`;
+}
+
+// ─────────────────────────────────────────────────────────
+//  OFFLINE EARNINGS
+// ─────────────────────────────────────────────────────────
+function checkOffline() {
+  const goneSeconds = (Date.now() - S.lastSave) / 1000;
+  if (goneSeconds < 60) return;
+
+  const earned = (goneSeconds / 60) * rate();
+  S.balance      += earned;
+  S.totalEarned  += earned;
+  S.totalMinutes += Math.floor(goneSeconds / 60);
+
+  addTx('blue', `Offline (${fmtDuration(goneSeconds)})`, earned);
+
+  document.getElementById('offlineAmt').textContent = '+' + fmt(earned);
+  document.getElementById('offlineMsg').textContent =
+    `Away for ${fmtDuration(goneSeconds)} — earned at ${fmt(rate())}/min!`;
+  document.getElementById('offlineModal').classList.add('show');
+  saveState();
+}
+
+function closeModal() {
+  document.getElementById('offlineModal').classList.remove('show');
+}
+
+// ─────────────────────────────────────────────────────────
+//  RENDER
+// ─────────────────────────────────────────────────────────
+function render() {
+  document.getElementById('balAmt').textContent     = fmt(S.balance);
+  document.getElementById('navBal').textContent     = fmt(S.balance);
+  document.getElementById('balSub').textContent     = `Earning ${fmt(rate())} / min  ·  ${fmt(perSec())} / sec`;
+  document.getElementById('pRate').textContent      = `⚡ ${fmt(rate())}/min`;
+  document.getElementById('pPayouts').textContent   = `✅ ${S.totalMinutes} payouts`;
+  document.getElementById('sRate').textContent      = fmt(rate());
+  document.getElementById('sTotal').textContent     = fmt(S.totalEarned);
+  document.getElementById('sMult').textContent      = '×' + S.multiplier;
+  document.getElementById('sMinutes').textContent   = S.totalMinutes;
+}
+
+// ─────────────────────────────────────────────────────────
+//  TICK ENGINE — runs every 200ms using real elapsed time
+// ─────────────────────────────────────────────────────────
+let secAccum   = 0;   // seconds accumulated toward next minute payout
+let sessionSec = 0;
+let lastTick   = Date.now();
+
+function tick() {
+  const now   = Date.now();
+  const delta = (now - lastTick) / 1000;   // real elapsed seconds
+  lastTick    = now;
+
+  // Accumulate real time
+  secAccum   += delta;
+  sessionSec += delta;
+
+  // Add money continuously
+  const earned = perSec() * delta;
+  S.balance     += earned;
+  S.totalEarned += earned;
+
+  // Progress bar
+  const pct = Math.min(secAccum / 60, 1) * 100;
+  document.getElementById('barFill').style.width = pct + '%';
+
+  // Countdown text
+  const secsLeft = Math.max(0, Math.ceil(60 - secAccum));
+  document.getElementById('timerTxt').textContent =
+    '0:' + String(secsLeft).padStart(2, '0');
+
+  // Session pill
+  const sm = Math.floor(sessionSec / 60);
+  const ss = Math.floor(sessionSec % 60);
+  document.getElementById('pSession').textContent =
+    `🕐 ${sm}:${String(ss).padStart(2, '0')} session`;
+
+  // ── MINUTE PAYOUT ──────────────────────────────────────
+  if (secAccum >= 60) {
+    secAccum -= 60;   // carry remainder, no drift
+    S.totalMinutes++;
+
+    // Flash animation
+    const balEl = document.getElementById('balAmt');
+    balEl.classList.remove('pop');
+    void balEl.offsetWidth;   // force reflow
+    balEl.classList.add('pop');
+
+    addTx('green', `Minute payout #${S.totalMinutes}`, rate());
+    spawnCoins();
+    showToast(`+${fmt(rate())} earned! 💸`);
+    saveState();
+  }
+
+  render();
+}
+
+// Start the engine
+setInterval(tick, TICK_MS);
+// Auto-save every 30s
+setInterval(saveState, 30000);
+
+// ─────────────────────────────────────────────────────────
+//  UPGRADES
+// ─────────────────────────────────────────────────────────
+function buildUpgrades() {
+  const el = document.getElementById('upgradeList');
+  el.innerHTML = '';
+
+  UPGRADES.forEach((u, i) => {
+    const owned    = S.owned.includes(u.id);
+    const unlocked = i === 0 || S.owned.includes(UPGRADES[i - 1].id);
+
+    const div = document.createElement('div');
+    div.className = 'upg'
+      + (owned    ? ' upg-owned'  : '')
+      + (!unlocked ? ' upg-locked' : '');
+
+    div.innerHTML = `
+      <div class="upg-icon" style="background:${u.bg}">${u.icon}</div>
+      <div class="upg-info">
+        <div class="upg-name">${u.name}${!unlocked ? ' 🔒' : ''}</div>
+        <div class="upg-desc">${u.desc}</div>
+        <div class="upg-fx">${u.fx}</div>
+      </div>
+      ${owned
+        ? '<div class="upg-check">✓ OWNED</div>'
+        : `<div class="upg-cost">${fmt(u.cost)}</div>`}
+    `;
+
+    if (!owned && unlocked) div.onclick = () => buyUpgrade(u);
+    el.appendChild(div);
+  });
+}
+
+function buyUpgrade(u) {
+  if (S.balance < u.cost) {
+    showToast(`❌ Need ${fmt(u.cost)} — keep earning!`, 'gold');
+    return;
+  }
+  S.balance -= u.cost;
+  S.owned.push(u.id);
+  S.multiplier = Math.max(...S.owned.map(id => UPGRADES.find(x => x.id === id).mult));
+
+  addTx('gold', `Purchased: ${u.name}`, -u.cost);
+  showToast(`🚀 ${u.name} active! ${u.fx}`, 'gold');
+  buildUpgrades();
+  render();
+  saveState();
+}
+
+// ─────────────────────────────────────────────────────────
+//  TRANSACTIONS
+// ─────────────────────────────────────────────────────────
+function addTx(color, name, amount) {
+  S.txs.unshift({ color, name, amount, time: new Date().toLocaleTimeString() });
+  if (S.txs.length > 60) S.txs.pop();
+  renderTxs();
+}
+
+function renderTxs() {
+  const el = document.getElementById('txList');
+  if (!S.txs.length) {
+    el.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:20px;">No transactions yet</div>';
+    return;
+  }
+  el.innerHTML = S.txs.slice(0, 25).map(t => `
+    <div class="tx">
+      <div class="tx-dot d-${t.color}"></div>
+      <div class="tx-info">
+        <div class="tx-name">${t.name}</div>
+        <div class="tx-time">${t.time}</div>
+      </div>
+      <div class="tx-amt ${t.amount >= 0 ? 'tx-pos' : 'tx-neg'}">
+        ${t.amount >= 0 ? '+' : ''}${fmt(t.amount)}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─────────────────────────────────────────────────────────
+//  TOASTS
+// ─────────────────────────────────────────────────────────
+function showToast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'gold' ? ' t-gold' : type === 'blue' ? ' t-blue' : '');
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 2800);
+}
+
+// ─────────────────────────────────────────────────────────
+//  COIN PARTICLES
+// ─────────────────────────────────────────────────────────
+function spawnCoins() {
+  const emojis = ['💵','💰','🪙','💲','✨'];
+  for (let i = 0; i < 7; i++) {
+    const c = document.createElement('div');
+    c.className   = 'coin';
+    c.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    c.style.left  = (10 + Math.random() * 80) + 'vw';
+    c.style.top   = (30 + Math.random() * 40) + 'vh';
+    c.style.animationDelay = (Math.random() * 0.5) + 's';
+    document.getElementById('coinsWrap').appendChild(c);
+    setTimeout(() => c.remove(), 2000);
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+//  BONUS BUTTON
+// ─────────────────────────────────────────────────────────
+let bonusCd = 0;
+
+function claimBonus() {
+  if (bonusCd > 0) {
+    showToast(`⏰ Bonus ready in ${bonusCd}s`, 'blue');
+    return;
+  }
+  const bonus   = rate() * 2;
+  S.balance    += bonus;
+  S.totalEarned+= bonus;
+  addTx('blue', '⚡ 2× Bonus Claimed!', bonus);
+  showToast(`⚡ +${fmt(bonus)} bonus!`);
+  spawnCoins(); spawnCoins();
+  render(); saveState();
+
+  bonusCd = 120;
+  const btn = document.getElementById('bonusBtn');
+  const iv  = setInterval(() => {
+    bonusCd--;
+    btn.textContent = `⏰ Bonus in ${bonusCd}s`;
+    if (bonusCd <= 0) { clearInterval(iv); btn.textContent = '⚡ Claim 2× Bonus'; }
+  }, 1000);
+}
+
+// ─────────────────────────────────────────────────────────
+//  RESET
+// ─────────────────────────────────────────────────────────
+function resetAll() {
+  if (!confirm('Reset all FakePay earnings? Cannot be undone.')) return;
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+
+// ─────────────────────────────────────────────────────────
+//  PAGE VISIBILITY — save on hide, collect offline on show
+// ─────────────────────────────────────────────────────────
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    saveState();
+  } else {
+    lastTick = Date.now();   // reset delta to avoid huge spike
+    checkOffline();
+    buildUpgrades();
+    renderTxs();
+    render();
+  }
+});
+
+window.addEventListener('beforeunload', saveState);
+
+// ─────────────────────────────────────────────────────────
+//  BOOT
+// ─────────────────────────────────────────────────────────
+loadState();
+checkOffline();
+buildUpgrades();
+renderTxs();
+render();
+</script>
+</body>
+</html>
