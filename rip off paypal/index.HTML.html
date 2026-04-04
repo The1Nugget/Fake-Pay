@@ -130,6 +130,8 @@ main {
 .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(0,212,255,0.35); }
 .btn-ghost { background: rgba(255,255,255,0.04); color: var(--text); border: 1px solid var(--border); }
 .btn-ghost:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+.btn-admin { background: linear-gradient(135deg, #7c3aed, #4f1dad); color: #fff; border: 1px solid rgba(124,58,237,0.5); }
+.btn-admin:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(124,58,237,0.5); }
 
 /* TIMER */
 .timer-card {
@@ -290,6 +292,51 @@ footer {
   font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted);
 }
 
+/* MIDDLE DIVIDER BAR */
+.mid-bar {
+  position: relative; z-index: 1;
+  display: flex; align-items: stretch;
+  height: 64px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(7,9,15,0.85);
+  backdrop-filter: blur(10px);
+  margin-bottom: 0;
+}
+.mid-bar-left {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  gap: 10px;
+}
+.mid-bal-label {
+  font-family: 'Space Mono', monospace; font-size: 11px;
+  color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase;
+}
+.mid-bal-val {
+  font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700;
+  color: var(--accent);
+}
+.mid-divider {
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, var(--accent), transparent);
+  opacity: 0.5;
+  margin: 8px 0;
+}
+.mid-bar-right {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+}
+.btn-click-earn {
+  font-family: 'Space Mono', monospace; font-size: 15px; font-weight: 700;
+  padding: 12px 28px; border-radius: 12px; border: none; cursor: pointer;
+  background: linear-gradient(135deg, var(--green), #059669);
+  color: #000;
+  transition: all 0.15s;
+  box-shadow: 0 0 16px rgba(16,185,129,0.25);
+  user-select: none;
+}
+.btn-click-earn:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(16,185,129,0.45); }
+.btn-click-earn:active { transform: scale(0.95); }
+.btn-click-earn.pop { animation: earnPop 0.2s ease; }
+@keyframes earnPop { 0%{transform:scale(1)} 50%{transform:scale(1.12)} 100%{transform:scale(1)} }
+
 @media(max-width:560px){
   .bal-amount { font-size: 42px; }
   .balance-card { padding: 28px 20px; }
@@ -323,6 +370,17 @@ footer {
   <div class="nav-pill">Balance: <span id="navBal">$0.00</span></div>
 </nav>
 
+<!-- MID BAR -->
+<div class="mid-bar">
+  <div class="mid-bar-left">
+    <span class="mid-bal-label">Balance</span>
+    <span class="mid-bal-val" id="midBal">$0.00</span>
+  </div>
+  <div class="mid-divider"></div>
+  <div class="mid-bar-right">
+    <button class="btn-click-earn" id="clickEarnBtn" onclick="clickEarn()">💵 +$2.00</button>
+  </div>
+</div>
 <main>
 
   <!-- BALANCE -->
@@ -338,6 +396,7 @@ footer {
     <div class="bal-actions">
       <button class="btn btn-primary" id="bonusBtn" onclick="claimBonus()">⚡ Claim 2× Bonus</button>
       <button class="btn btn-ghost"   onclick="resetAll()">🔄 Reset</button>
+      <button class="btn btn-admin"   onclick="adminInfinite()">👑 ADMIN: ∞ Money</button>
     </div>
   </div>
 
@@ -405,12 +464,118 @@ const BASE_RATE  = 5;          // $ per minute at ×1
 const TICK_MS    = 200;        // tick every 200ms
 
 const UPGRADES = [
-  { id:'u2',   name:'Double Earner',    desc:'2× your passive income',       fx:'2× multiplier',   icon:'💰', bg:'rgba(0,212,255,0.12)',  cost:25,     mult:2   },
-  { id:'u3',   name:'Triple Stack',     desc:'3× the standard rate',         fx:'3× multiplier',   icon:'📈', bg:'rgba(16,185,129,0.12)', cost:100,    mult:3   },
-  { id:'u5',   name:'Quantum Miner',    desc:'Advanced quantum earnings',    fx:'5× multiplier',   icon:'⚛️', bg:'rgba(124,58,237,0.12)', cost:500,    mult:5   },
-  { id:'u10',  name:'Neural Harvester', desc:'AI-powered optimization',      fx:'10× multiplier',  icon:'🧠', bg:'rgba(245,158,11,0.12)', cost:2000,   mult:10  },
-  { id:'u25',  name:'Cosmic Vault',     desc:'Universe-scale wealth engine', fx:'25× multiplier',  icon:'🌌', bg:'rgba(239,68,68,0.12)',  cost:10000,  mult:25  },
-  { id:'u100', name:'Omnipotent Engine',desc:'Become a financial deity',     fx:'100× multiplier', icon:'👑', bg:'rgba(255,215,0,0.12)',  cost:100000, mult:100 },
+  { id:'u2',    name:'Double Earner',         desc:'2x your passive income',               fx:'2x multiplier',           icon:'💰', bg:'rgba(0,212,255,0.12)',    cost:25,                mult:2           },
+  { id:'u3',    name:'Triple Stack',          desc:'3x the standard rate',                 fx:'3x multiplier',           icon:'📈', bg:'rgba(16,185,129,0.12)',   cost:100,               mult:3           },
+  { id:'u5',    name:'Quantum Miner',         desc:'Advanced quantum earnings',            fx:'5x multiplier',           icon:'⚛️', bg:'rgba(124,58,237,0.12)',   cost:500,               mult:5           },
+  { id:'u10',   name:'Neural Harvester',      desc:'AI-powered optimization',              fx:'10x multiplier',          icon:'🧠', bg:'rgba(245,158,11,0.12)',   cost:2000,              mult:10          },
+  { id:'u25',   name:'Cosmic Vault',          desc:'Universe-scale wealth engine',         fx:'25x multiplier',          icon:'🌌', bg:'rgba(239,68,68,0.12)',    cost:10000,             mult:25          },
+  { id:'u100',  name:'Omnipotent Engine',     desc:'Become a financial deity',             fx:'100x multiplier',         icon:'👑', bg:'rgba(255,215,0,0.12)',    cost:100000,            mult:100         },
+  { id:'a001',  name:'Hyperdrive Core',       desc:'Rocket-fuel your earnings',            fx:'250x multiplier',         icon:'🚀', bg:'rgba(0,180,255,0.12)',    cost:500000,            mult:250         },
+  { id:'a002',  name:'Dark Matter Forge',     desc:'Harness unseen forces',                fx:'500x multiplier',         icon:'🌑', bg:'rgba(80,0,120,0.18)',     cost:2000000,           mult:500         },
+  { id:'a003',  name:'Singularity Bank',      desc:'Collapse wealth into one point',       fx:'1,000x multiplier',       icon:'🕳️', bg:'rgba(30,0,60,0.3)',       cost:10000000,          mult:1000        },
+  { id:'a004',  name:'Time Thief',            desc:'Steal earnings from the future',       fx:'2,500x multiplier',       icon:'⏳', bg:'rgba(255,100,0,0.12)',    cost:50000000,          mult:2500        },
+  { id:'a005',  name:'Galactic Reserve',      desc:'The wealth of entire galaxies',        fx:'5,000x multiplier',       icon:'🌠', bg:'rgba(100,200,255,0.12)',  cost:250000000,         mult:5000        },
+  { id:'a006',  name:'Void Merchant',         desc:'Trade across dimensions',              fx:'10,000x multiplier',      icon:'🌀', bg:'rgba(200,0,255,0.12)',    cost:1000000000,        mult:10000       },
+  { id:'a007',  name:'Infinity Ledger',       desc:'Numbers that defy imagination',        fx:'25,000x multiplier',      icon:'♾️', bg:'rgba(255,215,0,0.15)',    cost:5000000000,        mult:25000       },
+  { id:'a008',  name:'God Mode Wallet',       desc:'Transcend the concept of money',       fx:'50,000x multiplier',      icon:'✨', bg:'rgba(255,255,255,0.08)',  cost:25000000000,       mult:50000       },
+  { id:'a009',  name:'Big Bang Broker',       desc:'Earn since the dawn of time',          fx:'100,000x multiplier',     icon:'💥', bg:'rgba(255,80,0,0.15)',     cost:100000000000,      mult:100000      },
+  { id:'a010',  name:'Universe Simulator',    desc:'You ARE the economy now',              fx:'1,000,000x multiplier',   icon:'🌍', bg:'rgba(0,255,128,0.12)',    cost:1e13,              mult:1000000     },
+  { id:'a011',  name:'Multiverse ATM',        desc:'Cash from parallel realities',         fx:'2M x multiplier',         icon:'🪐', bg:'rgba(0,100,255,0.15)',    cost:1e14,              mult:2000000     },
+  { id:'a012',  name:'Wormhole Wallet',       desc:'Teleport money across space',          fx:'5M x multiplier',         icon:'🌪️', bg:'rgba(120,0,200,0.15)',    cost:5e14,              mult:5000000     },
+  { id:'a013',  name:'Astral Accountant',     desc:'Your money transcends reality',        fx:'10M x multiplier',        icon:'👁️', bg:'rgba(255,200,0,0.12)',    cost:1e15,              mult:10000000    },
+  { id:'a014',  name:'Photon Payroll',        desc:'Earnings at the speed of light',       fx:'25M x multiplier',        icon:'⚡', bg:'rgba(255,255,100,0.12)',  cost:5e15,              mult:25000000    },
+  { id:'a015',  name:'Neutron Nest Egg',      desc:'Dense earnings, dense portfolio',      fx:'50M x multiplier',        icon:'💫', bg:'rgba(200,200,255,0.12)',  cost:1e16,              mult:50000000    },
+  { id:'a016',  name:'Plasma Bank',           desc:'Superheated wealth generation',        fx:'100M x multiplier',       icon:'🔥', bg:'rgba(255,80,10,0.18)',    cost:5e16,              mult:100000000   },
+  { id:'a017',  name:'Tachyon Treasury',      desc:'Profits arrive before you invest',     fx:'250M x multiplier',       icon:'🏹', bg:'rgba(0,255,200,0.12)',    cost:1e17,              mult:250000000   },
+  { id:'a018',  name:'Nebula Notes',          desc:'Print money from star stuff',          fx:'500M x multiplier',       icon:'🌫️', bg:'rgba(150,50,255,0.15)',   cost:5e17,              mult:500000000   },
+  { id:'a019',  name:'Quasar Quarters',       desc:'Brighter than a trillion suns',        fx:'1B x multiplier',         icon:'🌟', bg:'rgba(255,220,80,0.15)',   cost:1e18,              mult:1000000000  },
+  { id:'a020',  name:'Pulsar Profits',        desc:'Rhythmic bursts of pure wealth',       fx:'2B x multiplier',         icon:'📡', bg:'rgba(0,200,255,0.15)',    cost:5e18,              mult:2000000000  },
+  { id:'a021',  name:'Entropy Engine',        desc:'Disorder fuels your fortune',          fx:'5B x multiplier',         icon:'🌊', bg:'rgba(0,80,200,0.15)',     cost:1e19,              mult:5000000000  },
+  { id:'a022',  name:'Event Horizon Bank',    desc:'Nothing escapes your profits',         fx:'10B x multiplier',        icon:'⭕', bg:'rgba(10,10,10,0.5)',      cost:5e19,              mult:10000000000 },
+  { id:'a023',  name:'Chrono Cash',           desc:'Age your assets backwards',            fx:'25B x multiplier',        icon:'🕰️', bg:'rgba(200,150,0,0.15)',    cost:1e20,              mult:25000000000 },
+  { id:'a024',  name:'Antimatter Mint',       desc:'Convert antimatter to dollars',        fx:'50B x multiplier',        icon:'💠', bg:'rgba(0,200,200,0.15)',    cost:5e20,              mult:50000000000 },
+  { id:'a025',  name:'Superstring Savings',   desc:'Wealth woven into spacetime',          fx:'100B x multiplier',       icon:'🧵', bg:'rgba(255,100,200,0.15)',  cost:1e21,              mult:100000000000},
+  { id:'a026',  name:'Higgs Bank',            desc:'Give your money mass',                 fx:'250B x multiplier',       icon:'⚗️', bg:'rgba(100,255,100,0.12)',  cost:5e21,              mult:250000000000},
+  { id:'a027',  name:'Fermion Fortune',       desc:'Spin up your earnings',                fx:'500B x multiplier',       icon:'🔬', bg:'rgba(255,50,50,0.12)',    cost:1e22,              mult:500000000000},
+  { id:'a028',  name:'Boson Bucks',           desc:'Force-carrying cash particles',        fx:'1T x multiplier',         icon:'🧲', bg:'rgba(0,150,255,0.15)',    cost:5e22,              mult:1e12        },
+  { id:'a029',  name:'Lepton Ledger',         desc:'Elementary wealth particles',          fx:'2T x multiplier',         icon:'🔭', bg:'rgba(200,0,100,0.15)',    cost:1e23,              mult:2e12        },
+  { id:'a030',  name:'Gluon Gold',            desc:'Strong-force bonded savings',          fx:'5T x multiplier',         icon:'🧪', bg:'rgba(255,180,0,0.15)',    cost:5e23,              mult:5e12        },
+  { id:'a031',  name:'Planck Piggy Bank',     desc:'Minimum possible penny saved',         fx:'10T x multiplier',        icon:'📐', bg:'rgba(150,255,150,0.12)',  cost:1e24,              mult:1e13        },
+  { id:'a032',  name:'Casimir Cash',          desc:'Profit from quantum vacuum',           fx:'25T x multiplier',        icon:'🫧', bg:'rgba(200,200,255,0.15)',  cost:5e24,              mult:2.5e13      },
+  { id:'a033',  name:'Zero-Point Wealth',     desc:'Energy from absolute nothing',         fx:'50T x multiplier',        icon:'❄️', bg:'rgba(180,230,255,0.12)',  cost:1e25,              mult:5e13        },
+  { id:'a034',  name:'Hawking Hedge Fund',    desc:'Radiate pure profit',                  fx:'100T x multiplier',       icon:'📶', bg:'rgba(255,255,255,0.1)',   cost:5e25,              mult:1e14        },
+  { id:'a035',  name:'Brane Budget',          desc:'Wealth from extra dimensions',         fx:'250T x multiplier',       icon:'📦', bg:'rgba(100,0,200,0.18)',    cost:1e26,              mult:2.5e14      },
+  { id:'a036',  name:'Holographic Hedge',     desc:'2D surface stores infinite value',     fx:'500T x multiplier',       icon:'🪞', bg:'rgba(0,255,255,0.1)',     cost:5e26,              mult:5e14        },
+  { id:'a037',  name:'Duality Dividends',     desc:'Wave AND particle profits',            fx:'1Qa x multiplier',        icon:'🌊', bg:'rgba(255,0,100,0.15)',    cost:1e27,              mult:1e15        },
+  { id:'a038',  name:'Pauli Portfolio',       desc:'No two losses in same state',          fx:'2Qa x multiplier',        icon:'🧑‍🔬', bg:'rgba(0,200,100,0.15)',   cost:5e27,              mult:2e15        },
+  { id:'a039',  name:'Schrodinger Savings',   desc:'Both rich and broke until checked',    fx:'5Qa x multiplier',        icon:'🐱', bg:'rgba(200,100,0,0.15)',    cost:1e28,              mult:5e15        },
+  { id:'a040',  name:'Uncertainty Unlimited', desc:'The more you earn, the less you know', fx:'10Qa x multiplier',       icon:'❓', bg:'rgba(100,100,255,0.15)',  cost:5e28,              mult:1e16        },
+  { id:'a041',  name:'Entanglement Exchange', desc:'Profits correlated across galaxies',   fx:'25Qa x multiplier',       icon:'🔗', bg:'rgba(255,100,100,0.12)',  cost:1e29,              mult:2.5e16      },
+  { id:'a042',  name:'Superposition Stock',   desc:'Invested everywhere at once',          fx:'50Qa x multiplier',       icon:'📊', bg:'rgba(0,255,50,0.12)',     cost:5e29,              mult:5e16        },
+  { id:'a043',  name:'Decoherence Dollars',   desc:'Collapse the waveform into wealth',    fx:'100Qa x multiplier',      icon:'💧', bg:'rgba(100,200,255,0.15)',  cost:1e30,              mult:1e17        },
+  { id:'a044',  name:'Quantum Tunneling Tax', desc:'Profits bypass all barriers',          fx:'250Qa x multiplier',      icon:'🚇', bg:'rgba(200,0,200,0.15)',    cost:5e30,              mult:2.5e17      },
+  { id:'a045',  name:'Spin Network Savings',  desc:'Loop quantum gravity gains',           fx:'500Qa x multiplier',      icon:'🕸️', bg:'rgba(255,200,100,0.12)',  cost:1e31,              mult:5e17        },
+  { id:'a046',  name:'String Theory Stocks',  desc:'Vibrating strings of pure profit',     fx:'1Qi x multiplier',        icon:'🎸', bg:'rgba(200,100,255,0.15)',  cost:5e31,              mult:1e18        },
+  { id:'a047',  name:'M-Theory Money',        desc:'11 dimensions of cash flow',           fx:'2Qi x multiplier',        icon:'🌐', bg:'rgba(0,100,200,0.18)',    cost:1e32,              mult:2e18        },
+  { id:'a048',  name:'Calabi-Yau Cash',       desc:'Complex geometric profits',            fx:'5Qi x multiplier',        icon:'💎', bg:'rgba(100,255,200,0.12)',  cost:5e32,              mult:5e18        },
+  { id:'a049',  name:'AdS/CFT Account',       desc:'Holographic duality banking',          fx:'10Qi x multiplier',       icon:'🏛️', bg:'rgba(255,150,0,0.15)',    cost:1e33,              mult:1e19        },
+  { id:'a050',  name:'Supergravity Safe',     desc:'Gravity of wealth bends spacetime',    fx:'25Qi x multiplier',       icon:'⚖️', bg:'rgba(150,0,255,0.18)',    cost:5e33,              mult:2.5e19      },
+  { id:'a051',  name:'Inflaton Investment',   desc:'Exponential cosmic expansion gains',   fx:'50Qi x multiplier',       icon:'🎈', bg:'rgba(255,50,150,0.15)',   cost:1e34,              mult:5e19        },
+  { id:'a052',  name:'Dark Energy Depot',     desc:'Accelerating universe of profits',     fx:'100Qi x multiplier',      icon:'🌚', bg:'rgba(20,0,40,0.4)',       cost:5e34,              mult:1e20        },
+  { id:'a053',  name:'Cosmic Microwave Cash', desc:'Background radiation dividends',       fx:'250Qi x multiplier',      icon:'📻', bg:'rgba(255,255,200,0.12)',  cost:1e35,              mult:2.5e20      },
+  { id:'a054',  name:'Nucleosynthesis Notes', desc:'Forge money in stellar cores',         fx:'500Qi x multiplier',      icon:'⚙️', bg:'rgba(255,100,0,0.18)',    cost:5e35,              mult:5e20        },
+  { id:'a055',  name:'Baryon Budget',         desc:'Normal matter, abnormal profits',      fx:'1Sx x multiplier',        icon:'⚛️', bg:'rgba(0,200,255,0.12)',    cost:1e36,              mult:1e21        },
+  { id:'a056',  name:'Lepton Leverage',       desc:'Light particles, heavy portfolio',     fx:'2Sx x multiplier',        icon:'🪶', bg:'rgba(200,255,0,0.12)',    cost:5e36,              mult:2e21        },
+  { id:'a057',  name:'Meson Market',          desc:'Unstable particles, stable gains',     fx:'5Sx x multiplier',        icon:'⚡', bg:'rgba(255,0,200,0.15)',    cost:1e37,              mult:5e21        },
+  { id:'a058',  name:'Hadron Holdings',       desc:'Strongly bound savings account',       fx:'10Sx x multiplier',       icon:'🏋️', bg:'rgba(200,100,0,0.18)',    cost:5e37,              mult:1e22        },
+  { id:'a059',  name:'Proton Portfolio',      desc:'Positively charged profits',           fx:'25Sx x multiplier',       icon:'➕', bg:'rgba(255,200,200,0.15)',  cost:1e38,              mult:2.5e22      },
+  { id:'a060',  name:'Electron Economy',      desc:'Negative charge, positive returns',    fx:'50Sx x multiplier',       icon:'🔋', bg:'rgba(0,100,255,0.18)',    cost:5e38,              mult:5e22        },
+  { id:'a061',  name:'Neutrino Nest Egg',     desc:'Passes through all market walls',      fx:'100Sx x multiplier',      icon:'👻', bg:'rgba(200,200,200,0.1)',   cost:1e39,              mult:1e23        },
+  { id:'a062',  name:'Muon Money Market',     desc:'Heavy electron, heavy earnings',       fx:'250Sx x multiplier',      icon:'💪', bg:'rgba(255,150,100,0.15)',  cost:5e39,              mult:2.5e23      },
+  { id:'a063',  name:'Tau Token',             desc:'Most massive lepton ledger',           fx:'500Sx x multiplier',      icon:'🐂', bg:'rgba(150,100,0,0.18)',    cost:1e40,              mult:5e23        },
+  { id:'a064',  name:'Quark Quarters',        desc:'Up, down, and profit charm',           fx:'1Sp x multiplier',        icon:'🎯', bg:'rgba(100,255,100,0.12)',  cost:5e40,              mult:1e24        },
+  { id:'a065',  name:'Glueball Gold',         desc:'Bound by nothing but profit',          fx:'2Sp x multiplier',        icon:'🏀', bg:'rgba(255,100,50,0.15)',   cost:1e41,              mult:2e24        },
+  { id:'a066',  name:'Axion Assets',          desc:'Hypothetical but hyperprofitable',     fx:'5Sp x multiplier',        icon:'🔮', bg:'rgba(150,0,150,0.2)',     cost:5e41,              mult:5e24        },
+  { id:'a067',  name:'Graviton Gains',        desc:'The force of wealth itself',           fx:'10Sp x multiplier',       icon:'🌏', bg:'rgba(0,150,100,0.18)',    cost:1e42,              mult:1e25        },
+  { id:'a068',  name:'Photino Profits',       desc:'Supersymmetric stock returns',         fx:'25Sp x multiplier',       icon:'☀️', bg:'rgba(255,255,0,0.12)',    cost:5e42,              mult:2.5e25      },
+  { id:'a069',  name:'Selectron Savings',     desc:'Scalar electron savings account',      fx:'50Sp x multiplier',       icon:'🔌', bg:'rgba(0,200,200,0.15)',    cost:1e43,              mult:5e25        },
+  { id:'a070',  name:'Squark Stash',          desc:'Supersymmetric quark cash',            fx:'100Sp x multiplier',      icon:'🦆', bg:'rgba(255,200,0,0.15)',    cost:5e43,              mult:1e26        },
+  { id:'a071',  name:'Neutralino Notes',      desc:'Lightest SUSY particle profits',       fx:'250Sp x multiplier',      icon:'😶', bg:'rgba(200,200,200,0.12)',  cost:1e44,              mult:2.5e26      },
+  { id:'a072',  name:'Chargino Checking',     desc:'Charged SUSY wealth vehicle',          fx:'500Sp x multiplier',      icon:'💳', bg:'rgba(0,100,255,0.2)',     cost:5e44,              mult:5e26        },
+  { id:'a073',  name:'Wino Wealth',           desc:'W-boson superpartner profits',         fx:'1Oc x multiplier',        icon:'🍷', bg:'rgba(200,0,50,0.18)',     cost:1e45,              mult:1e27        },
+  { id:'a074',  name:'Bino Billion',          desc:'B-boson superpartner billions',        fx:'2Oc x multiplier',        icon:'🐝', bg:'rgba(255,200,0,0.18)',    cost:5e45,              mult:2e27        },
+  { id:'a075',  name:'Gluino Gains',          desc:'Gluon superpartner profits',           fx:'5Oc x multiplier',        icon:'🔵', bg:'rgba(0,150,255,0.18)',    cost:1e46,              mult:5e27        },
+  { id:'a076',  name:'Gravitino Gold',        desc:'Goldstino gobbles up gains',           fx:'10Oc x multiplier',       icon:'🏆', bg:'rgba(255,215,0,0.2)',     cost:5e46,              mult:1e28        },
+  { id:'a077',  name:'Monopole Money',        desc:'Magnetic monopole magnetizes cash',    fx:'25Oc x multiplier',       icon:'🧲', bg:'rgba(200,0,200,0.2)',     cost:1e47,              mult:2.5e28      },
+  { id:'a078',  name:'Instanton Income',      desc:'Tunneling through profit barriers',    fx:'50Oc x multiplier',       icon:'🕳️', bg:'rgba(50,50,50,0.4)',      cost:5e47,              mult:5e28        },
+  { id:'a079',  name:'Soliton Savings',       desc:'Stable solitary wealth waves',         fx:'100Oc x multiplier',      icon:'🏄', bg:'rgba(0,200,255,0.18)',    cost:1e48,              mult:1e29        },
+  { id:'a080',  name:'Skyrmion Stock',        desc:'Topological twists of profit',         fx:'250Oc x multiplier',      icon:'🌀', bg:'rgba(255,100,200,0.15)',  cost:5e48,              mult:2.5e29      },
+  { id:'a081',  name:'Vortex Vault',          desc:'Swirling fortunes never dissipate',    fx:'500Oc x multiplier',      icon:'🌪️', bg:'rgba(100,0,200,0.2)',     cost:1e49,              mult:5e29        },
+  { id:'a082',  name:'Domain Wall Dollars',   desc:'Walls of topological treasure',        fx:'1No x multiplier',        icon:'🧱', bg:'rgba(150,100,50,0.2)',    cost:5e49,              mult:1e30        },
+  { id:'a083',  name:'Cosmic String Cash',    desc:'One-dimensional profit objects',       fx:'2No x multiplier',        icon:'🪢', bg:'rgba(200,255,100,0.15)',  cost:1e50,              mult:2e30        },
+  { id:'a084',  name:'Brane Billionaire',     desc:'p-dimensional profit surface',         fx:'5No x multiplier',        icon:'📄', bg:'rgba(0,100,200,0.2)',     cost:5e50,              mult:5e30        },
+  { id:'a085',  name:'Orbifold Office',       desc:'Compactified dimension cash flow',     fx:'10No x multiplier',       icon:'🏢', bg:'rgba(255,150,0,0.2)',     cost:1e51,              mult:1e31        },
+  { id:'a086',  name:'Moduli Market',         desc:'Landscape of profit vacua',            fx:'25No x multiplier',       icon:'🗺️', bg:'rgba(100,200,100,0.15)',  cost:5e51,              mult:2.5e31      },
+  { id:'a087',  name:'Flux Fund',             desc:'Background flux boosts balance',       fx:'50No x multiplier',       icon:'🌊', bg:'rgba(0,50,200,0.2)',      cost:1e52,              mult:5e31        },
+  { id:'a088',  name:'Compactification Corp', desc:'Six hidden dimensions of profit',      fx:'100No x multiplier',      icon:'📦', bg:'rgba(200,0,100,0.2)',     cost:5e52,              mult:1e32        },
+  { id:'a089',  name:'Landscape Loot',        desc:'10^500 profit vacua explored',         fx:'250No x multiplier',      icon:'🏔️', bg:'rgba(100,200,255,0.15)',  cost:1e53,              mult:2.5e32      },
+  { id:'a090',  name:'Swampland Savings',     desc:'Only consistent profits survive',      fx:'500No x multiplier',      icon:'🐊', bg:'rgba(0,100,50,0.25)',     cost:5e53,              mult:5e32        },
+  { id:'a091',  name:'Trans-Planckian Trust', desc:'Beyond all known scales of wealth',    fx:'1De x multiplier',        icon:'🔝', bg:'rgba(255,255,100,0.15)',  cost:1e54,              mult:1e33        },
+  { id:'a092',  name:'Eternal Inflation ETF', desc:'Infinite pocket universes, all yours', fx:'2De x multiplier',        icon:'🎆', bg:'rgba(255,100,0,0.2)',     cost:5e54,              mult:2e33        },
+  { id:'a093',  name:'Baby Universe Bank',    desc:'Spawn universes for passive income',   fx:'5De x multiplier',        icon:'👶', bg:'rgba(200,200,255,0.15)',  cost:1e55,              mult:5e33        },
+  { id:'a094',  name:'Bubble Nucleation Bux', desc:'Phase transition generates profits',   fx:'10De x multiplier',       icon:'🫧', bg:'rgba(0,200,150,0.18)',    cost:5e55,              mult:1e34        },
+  { id:'a095',  name:'False Vacuum Fund',     desc:'Metastable money maximizer',           fx:'25De x multiplier',       icon:'💣', bg:'rgba(200,50,0,0.2)',      cost:1e56,              mult:2.5e34      },
+  { id:'a096',  name:'Ekpyrotic Economy',     desc:'Brane collision creates cash',         fx:'50De x multiplier',       icon:'💥', bg:'rgba(255,50,50,0.18)',    cost:5e56,              mult:5e34        },
+  { id:'a097',  name:'Cyclic Cosmos Cash',    desc:'Big Bounce brings bigger profits',     fx:'100De x multiplier',      icon:'🔄', bg:'rgba(0,255,200,0.15)',    cost:1e57,              mult:1e35        },
+  { id:'a098',  name:'Pre-Big-Bang Profits',  desc:'Earned before time itself began',      fx:'250De x multiplier',      icon:'⏮️', bg:'rgba(100,0,100,0.25)',    cost:5e57,              mult:2.5e35      },
+  { id:'a099',  name:'Omega Point Offering',  desc:'Final singularity of infinite worth',  fx:'500De x multiplier',      icon:'🔚', bg:'rgba(255,200,255,0.15)',  cost:1e58,              mult:5e35        },
+  { id:'a100',  name:'God Number Gains',      desc:'Graham\'s number of gains per sec',    fx:'1Un x multiplier',        icon:'🙏', bg:'rgba(255,215,0,0.25)',    cost:5e58,              mult:1e36        },
+  { id:'a101',  name:'Absolute Infinity ATM', desc:'Beyond all ordinals, all profits',     fx:'MAX x multiplier',        icon:'∞',  bg:'rgba(255,255,255,0.15)',  cost:1e59,              mult:1e37        },
+  { id:'a102',  name:'The Last Upgrade',      desc:'There is nothing beyond this',         fx:'FINAL multiplier',        icon:'🌈', bg:'rgba(100,100,100,0.3)',   cost:1e60,              mult:1e38        },
+  { id:'a103',  name:'Post-Final Profits',    desc:'We lied. There is more.',              fx:'BEYOND FINAL mult',       icon:'😈', bg:'rgba(200,0,0,0.25)',      cost:1e61,              mult:1e39        },
+  { id:'a104',  name:'Liar\'s Ledger',        desc:'Every number here is made up anyway',  fx:'WHO KNOWS mult',          icon:'🤥', bg:'rgba(255,150,150,0.15)',  cost:1e62,              mult:1e40        },
+  { id:'a105',  name:'Joke\'s On You',        desc:'You actually bought all of these',     fx:'LOL multiplier',          icon:'😂', bg:'rgba(50,200,50,0.2)',     cost:1e63,              mult:1e41        },
+  { id:'a106',  name:'True Final Form',       desc:'The game is now complete. You win.',   fx:'INFINITY multiplier',     icon:'🎖️', bg:'rgba(255,215,0,0.3)',     cost:1e64,              mult:1e42        },
 ];
 
 // ─────────────────────────────────────────────────────────
@@ -488,6 +653,7 @@ function closeModal() {
 function render() {
   document.getElementById('balAmt').textContent     = fmt(S.balance);
   document.getElementById('navBal').textContent     = fmt(S.balance);
+  document.getElementById('midBal').textContent     = fmt(S.balance);
   document.getElementById('balSub').textContent     = `Earning ${fmt(rate())} / min  ·  ${fmt(perSec())} / sec`;
   document.getElementById('pRate').textContent      = `⚡ ${fmt(rate())}/min`;
   document.getElementById('pPayouts').textContent   = `✅ ${S.totalMinutes} payouts`;
@@ -692,8 +858,37 @@ function claimBonus() {
 }
 
 // ─────────────────────────────────────────────────────────
+//  CLICK EARN — +$2 button
+// ─────────────────────────────────────────────────────────
+function clickEarn() {
+  S.balance      += 2;
+  S.totalEarned  += 2;
+  addTx('green', '👆 Manual click bonus', 2);
+  showToast('+$2.00 clicked! 💵');
+  spawnCoins();
+  render();
+  saveState();
+
+  const btn = document.getElementById('clickEarnBtn');
+  btn.classList.remove('pop');
+  void btn.offsetWidth;
+  btn.classList.add('pop');
+}
+
+// ─────────────────────────────────────────────────────────
 //  RESET
 // ─────────────────────────────────────────────────────────
+function adminInfinite() {
+  const amount = 1e15;
+  S.balance      += amount;
+  S.totalEarned  += amount;
+  addTx('gold', '👑 Admin: Infinite Money', amount);
+  showToast('👑 Owner privileges activated! 💸', 'gold');
+  spawnCoins(); spawnCoins(); spawnCoins();
+  render();
+  saveState();
+}
+
 function resetAll() {
   if (!confirm('Reset all FakePay earnings? Cannot be undone.')) return;
   localStorage.removeItem(SAVE_KEY);
@@ -728,3 +923,4 @@ render();
 </script>
 </body>
 </html>
+
